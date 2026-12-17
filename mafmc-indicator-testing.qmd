@@ -4,7 +4,7 @@ author: "Gavin Fay"
 date: "2026-12-14"
 ---
 
-### Motivation 
+### Motivation
 
 When an updated assessment is not available, can indicators of ecosystem conditions provide basis for updating the ABC?
 
@@ -14,7 +14,9 @@ Black sea bass recruitment for the northern sub unit of the northern stock is al
 
 Here we explore threshold winter bottom temperatures for years of 'good' and 'bad' recruitment, using both stock assessment estimates of recruitment, and spring survey index data on age 1 catch rates (VAST model output integrating multiple trawl surveys).
 
-```{r, echo = FALSE, message=FALSE}
+```{r}
+#| echo: FALSE
+#| message: FALSE
 library(wham)
 library(tidyverse)
 library(patchwork)
@@ -22,25 +24,30 @@ library(patchwork)
 
 <!-- #### read in BSB assessment data object -->
 
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 model_input <- readRDS("../WHAM_NAA_RE_Projection/gf/temp-input.rds")
 ```
 
 <!-- #### read in BSB assessment model object -->
 
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 model_fit <- readRDS("../WHAM_NAA_RE_Projection/gf/bob-fit.rds")
 ```
 
 <!-- #### alternative, fit WHAM model here -->
 
 <!-- ```{r} -->
+
 <!-- #model_fit <- fit_wham(model_input, do.retro = FALSE, do.osa = FALSE) -->
+
 <!-- ``` -->
 
 Relevant time series
 
-```{r, echo =FALSE}
+```{r}
+#| echo: FALSE
 recruit_ests <- apply(model_fit$report()$NAA[,,,1],3,rowSums)[1,]
 #plot(recruit_ests[1,])
 index <- model_input$data$agg_indices[,2]
@@ -59,45 +66,67 @@ rec_data <- tibble(year = 1:36,
 
 ```
 
-```{}
+```         
 ```
 
 <!-- #### plot time series -->
 
 <!-- ```{r} -->
+
 <!--   p1 <- rec_data |>  -->
+
 <!--   ggplot() + -->
+
 <!--   aes(x = year, y = value, group = recruit, fill = recruit) + -->
+
 <!--   geom_line() + -->
+
 <!--   geom_point(col = gray(0.7), shape = 21, size = 3, stroke = 1) + -->
+
 <!--   facet_wrap(~recruit, scales = "free_y") + -->
+
 <!--   theme_minimal() -->
 
 <!-- p2 <-rec_data |>  -->
+
 <!--   group_by(recruit) |>  -->
+
 <!--   mutate(std_rec = (value - mean(value))/mean(value), -->
+
 <!--          std_temp = (winter_temperature - mean(winter_temperature))) |>  -->
+
 <!--   ggplot() + -->
+
 <!--   aes(x = std_temp, y = std_rec, group = recruit, fill = recruit) + -->
+
 <!--   #geom_line() + -->
+
 <!--   geom_point(col = gray(0.7), shape = 21, size = 3, stroke = 1) + -->
+
 <!--   geom_smooth(method = "lm") + -->
+
 <!--   geom_abline(intercept = 0, slope = 1) + -->
+
 <!--   #facet_wrap(~recruit, scales = "free_y") + -->
+
 <!--   theme_minimal() -->
+
 <!-- p1 / p2 -->
+
 <!-- ``` -->
 
 <!-- Temperature, recruitment, and biomass (as proxy for annual OFLs) -->
 
-```{r, results='hide', echo = FALSE}
+```{r}
+#| echo: FALSE
+#| results: 'hide'
 #rec_data
 ssb <- model_fit$report()$SSB[,1] 
 #ssb <- apply(model_fit$report()$pred_stock_catch[,1,],2,sum)
 ```
 
-
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 #ssb
 ssb_leads <- map(1:4,function(x) lead(ssb, n = x)) |> 
   as.data.frame()
@@ -109,13 +138,16 @@ ssb_data <- rec_data |>
   pivot_longer(cols = -(1:4), names_to = "lead year", values_to = "ssb")
 #ssb_data
 ```
-```{r, echo = FALSE}
+
+```{r}
+#| echo: FALSE
 pred_rec <- apply(model_fit$report()$pred_NAA[,,,1],3,rowSums)[1,]
 ypr <- exp(model_fit$report()$log_YPR_FXSPR[1,5,])
 #pred_rec
 ```
 
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 ssb_data <- ssb_data |> 
   janitor::clean_names() |> 
   mutate(pred_rec = rep(pred_rec, each = 5),
@@ -127,7 +159,9 @@ ssb_data <- ssb_data |>
          ofl = value*ypr)
   
 ```
-```{r, echo = FALSE}
+
+```{r}
+#| echo: FALSE
 xx <- ssb_data |>
   tibble() |>
   nest_by(year) |>
@@ -157,8 +191,8 @@ xx <- ssb_data |>
 #   theme(legend.position = "none")
 ```
 
-
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 p1 <- ssb_data |>
   ggplot() + 
   aes(x = winter_temperature, y = pred_rec, fill = good_rec) +
@@ -214,14 +248,12 @@ p4 <- ssb_data |>
 
 Higher than average recruitments have been more common following higher winter temperature
 
-
 #### Can we predict recruitment using temperature
 
 ```{r}
 model_est <- rpart::rpart(value ~ winter_temperature, data = filter(rec_data, recruit == "ests"))
 summary(model_est)
 ```
-
 
 ```{r}
 std_data <- rec_data |> 
@@ -241,52 +273,78 @@ std_data <- std_data |>
   mutate(roll_mean = slider::slide_dbl(good_rec, .f = mean, .before = 4, .after = 4))
 ```
 
-
 <!-- ```{r} -->
+
 <!-- std_data |> -->
+
 <!--   ggplot() + -->
+
 <!--   aes(x = winter_temperature, -->
+
 <!--          y = std_rec, -->
+
 <!--          group = good_rec, -->
+
 <!--          fill = good_rec) + -->
+
 <!--   geom_point(col = gray(0.7), shape = 21, size = 3, stroke = 1) + -->
+
 <!--   geom_vline(xintercept = 8.195556) + -->
+
 <!--   geom_smooth(aes(group = NA),method = "loess") + -->
+
 <!--   theme_minimal() -->
+
 <!-- ``` -->
 
 <!-- ```{r} -->
+
 <!-- std_data |> -->
+
 <!--   ggplot() + -->
+
 <!--   aes(x = winter_temperature, -->
+
 <!--          y = roll_mean) +#, -->
+
 <!--          #group = good_rec, -->
+
 <!--          #fill = good_rec) + -->
+
 <!--   geom_line() + -->
+
 <!--   #geom_vline(xintercept = 8.195556) + -->
+
 <!--   geom_smooth(aes(group = NA),method = "glm", method.args=list(family=binomial())) + -->
+
 <!--   theme_minimal() -->
+
 <!-- ``` -->
 
-
 <!-- ```{r} -->
+
 <!-- # install.packages("segmented") -->
+
 <!-- library(segmented) -->
 
 <!-- # 1. Fit a standard linear model first -->
+
 <!-- base_fit <- glm(good_rec ~ winter_temperature, data = std_data, family = binomial()) -->
 
 <!-- # 2. Estimate the breakpoint (psi provides a starting guess, or omit for automatic search) -->
+
 <!-- seg_fit <- segmented(base_fit, seg.Z = ~winter_temperature, psi = 8, nspi = 1) -->
 
 <!-- # View estimated breakpoint and slopes -->
+
 <!-- summary(seg_fit) -->
+
 <!-- slope(seg_fit) # Directly prints the actual slopes for each segment -->
 
 <!-- ``` -->
 
-
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 # Define custom scaled logit link for bounds (a, b)
 scaled_logit <- function(a = 0, b = 1) {
   linkfun <- function(mu) qlogis((mu - a) / (b - a))
@@ -304,27 +362,36 @@ scaled_logit <- function(a = 0, b = 1) {
 }
 ```
 
-
-
 <!-- ```{r} -->
+
 <!-- # Example usage: constrain probabilities to (0.1, 0.8) -->
+
 <!-- #fit <- glm(y ~ x, family = binomial(link = scaled_logit(0.1, 0.8)), data = df) -->
 
 <!-- std_data |> -->
+
 <!--   ggplot() + -->
+
 <!--   aes(x = winter_temperature, -->
+
 <!--          y = roll_mean) +#, -->
+
 <!--          #group = good_rec, -->
+
 <!--          #fill = good_rec) + -->
+
 <!--   geom_line() + -->
+
 <!--   #geom_vline(xintercept = 8.195556) + -->
+
 <!--   geom_smooth(aes(group = NA),method = "glm", method.args=list(family=binomial(link = scaled_logit(0.05,0.95)))) + -->
+
 <!--   theme_minimal() -->
 
 <!-- ``` -->
 
-
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 fit_4pl <- nls(
   #roll_mean ~ L + (U - L) / (1 + exp(-1*exp(k) * (winter_temperature - x0))),
   good_rec ~ L + (U - L) / (1 + exp(-1*exp(k) * (winter_temperature - x0))),
@@ -343,7 +410,9 @@ nu_data <- data.frame(winter_temperature = seq(5,11,by = 0.1))
 #predict(fit_4pl, newdata = nu_data)
 #plot(nu_data$winter_temperature, predict(fit_4pl, newdata = nu_data), type = 'l',ylim=c(0,1))
 ```
-```{r, echo = FALSE}
+
+```{r}
+#| echo: FALSE
 bob <- broom::augment(fit_4pl, data = std_data, newdata = nu_data, se_fit = TRUE, type.predict = c("response")) |> 
   janitor::clean_names()
 #bob
@@ -352,15 +421,10 @@ bob2 <- broom::augment(fit_4pl, data = std_data, se_fit = TRUE, type.predict = c
 #bob2
 ```
 
-Predict good recruitment as a logistic function of winter temperature.
-Decision points:
-- quantile of response curve for indicator (below best estimate but could use uncertainty)
-- threshold for sufficient probability of good/bad conditions
-- magnitude of change to ABC given good/bad conditions
-- temporal scale (how long to implement, how long to look forward)
+Predict good recruitment as a logistic function of winter temperature. Decision points: - quantile of response curve for indicator (below best estimate but could use uncertainty) - threshold for sufficient probability of good/bad conditions - magnitude of change to ABC given good/bad conditions - temporal scale (how long to implement, how long to look forward)
 
-
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 bob |>
   ggplot() +
   aes(x = winter_temperature, y = fitted) +
@@ -383,10 +447,10 @@ bob |>
 
 What is the expected change on the OFL given good conditions?
 
-Here, looking at relative short-term change in biomass as a function of indicator.
-(think would ideally look at OFL rather than biomass, but for demo purposes showing ssb)
+Here, looking at relative short-term change in biomass as a function of indicator. (think would ideally look at OFL rather than biomass, but for demo purposes showing ssb)
 
-```{r, echo = FALSE}
+```{r}
+#| echo: FALSE
 xx |>
   filter(lead_year == 0) |>
   ggplot() +
@@ -404,22 +468,32 @@ xx |>
   #theme(legend.position = "none")
 ```
 
-
-
 <!-- ```{r} -->
+
 <!-- xx |> -->
+
 <!--   filter(lead_year == 0) |>  -->
+
 <!--   ggplot() + -->
+
 <!--   aes(x = winter_temperature, -->
+
 <!--          y = slope, -->
+
 <!--       size = value) +#, -->
+
 <!--          #group = good_rec, -->
+
 <!--          #fill = good_rec) + -->
+
 <!--   geom_point() + -->
+
 <!--   #geom_vline(xintercept = 8.195556) + -->
+
 <!--   geom_smooth(method = "gam") + #, method.args=list(family=binomial())) + -->
+
 <!--   theme_minimal() -->
-<!-- ``` -->
+
 <!-- ``` -->
 
-
+<!-- ``` -->
